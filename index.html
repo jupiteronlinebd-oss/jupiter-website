@@ -1,35 +1,67 @@
-import re,json,sys,shutil
-p=sys.argv[1] if len(sys.argv)>1 else 'index.html'
-shutil.copy(p,p+'.bak')
-s=open(p,encoding='utf-8').read().replace('\r\n','\n')
-def rep(a,b):
-    global s
-    n=s.count(a); print(n,a[:40].replace('\n',' '))
-    s=s.replace(a,b)
-# speed wording matches Terms
-s=re.sub(r'All Time (\d+)Mbps',r'Up to \1 Mbps',s)
-s=re.sub(r'সব সময় ([০-৯]+)Mbps',r'\1 Mbps পর্যন্ত',s)
-# remove negative notes
-for t in [' Online tracking is not available yet.',' অনলাইন ট্র্যাকিং এখনও চালু হয়নি।',' Verified live network status is not available on this website yet.',' এখানে লাইভ নেটওয়ার্ক স্ট্যাটাস এখনও চালু হয়নি।']: rep(t,'')
-# payment steps
-en="You can pay in 2 ways:<br><strong>1. Pay Bill:</strong> bKash/Nagad > Pay Bill > search <strong>'Jupiter Online'</strong>.<br><strong>2. Payment:</strong> bKash/Nagad > Payment > use the number below.<br>In both cases, write your <strong>Client ID</strong> in Reference."
-bn="আপনি ২টি উপায়ে বিল দিতে পারেন:<br><strong>১. Pay Bill:</strong> বিকাশ/নগদ > Pay Bill > <strong>'Jupiter Online'</strong> লিখে সার্চ করুন।<br><strong>২. Payment:</strong> বিকাশ/নগদ > Payment > নিচের নম্বর দিন।<br>দুই ক্ষেত্রেই Reference ঘরে আপনার <strong>Client ID</strong> লিখুন।"
-s,n1=re.subn(r'(<p data-i18n="billStep1Desc">).*?(</p>)',lambda m:m[1]+en+m[2],s,flags=re.S)
-s,n2=re.subn(r'"billStep1Desc":"You can.*?","billNote"',lambda m:'"billStep1Desc":'+json.dumps(en,ensure_ascii=False)+',"billNote"',s)
-s,n3=re.subn(r'"billStep1Desc":"আপনি.*?","billNote"',lambda m:'"billStep1Desc":'+json.dumps(bn,ensure_ascii=False)+',"billNote"',s)
-print(n1,n2,n3)
-rep('<p>01944443841-2</p>','<p><a href="tel:01944443841">01944443841</a> , <a href="tel:01944443842">01944443842</a></p>')
-# brand section removed
-s,n=re.subn(r'<!-- TECHNOLOGY AND NETWORK BRANDS -->.*?</section>\s*','',s,flags=re.S);print('brand',n)
-# support form bugs
-rep(r'(?:\\+?88)?',r'(?:\+?88)?')
-rep(r"join('\\n')",r"join('\n')")
-# router offer is carried into the form
-rep("    window.location.hash = 'cta';","""    if (form && /Router/i.test(pkgName)) {
-        select.value = select.options[1].value;
-        form.elements.namedItem('notes').value = pkgName;
-    }
-    window.location.hash = 'cta';""")
-ld={"@context":"https://schema.org","@type":"LocalBusiness","name":"Jupiter Online Services","url":"https://jupiterbd.net/","telephone":"+8801944443844","email":"support@jupiterbd.net","address":{"@type":"PostalAddress","streetAddress":"Abdul Hakim Road, Mirhajirbag, Jatrabari","addressLocality":"Dhaka","addressCountry":"BD"},"areaServed":["Mirhajirbag","Jatrabari"]}
-rep('</head>','<script type="application/ld+json">'+json.dumps(ld)+'</script>\n</head>')
-open(p,'w',encoding='utf-8').write(s)
+
+<style id="jupiter-redesign">
+/* উপরের অংশ */
+.notice-bar{background:linear-gradient(90deg,#6d28d9,#0284c7);color:#fff;text-align:center;white-space:normal;padding:9px 16px}
+.marquee{animation:none}
+header{box-shadow:0 8px 30px rgba(10,20,60,.08)}
+.menu a{position:relative;padding:6px 0}
+.menu a::after{content:"";position:absolute;left:0;bottom:0;width:0;height:3px;border-radius:3px;background:linear-gradient(90deg,#06b6d4,#7c3aed);transition:width .25s}
+.menu a:hover::after{width:100%}
+@media(max-width:1300px){.nav-right .header-support,.nav-right .hotline{display:none}}
+
+/* হিরো */
+.hero{padding:120px 0 150px;background:
+ radial-gradient(circle at 15% 20%,rgba(124,58,237,.55),transparent 40%),
+ radial-gradient(circle at 85% 75%,rgba(6,182,212,.45),transparent 42%),
+ #070d24}
+.hero::before,.hero::after{content:"";position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;
+ background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);
+ background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at center,#000,transparent 75%);mask-image:radial-gradient(ellipse at center,#000,transparent 75%)}
+.hero::after{display:none}
+.hero h1{font-size:clamp(40px,6.4vw,78px)}
+.hero h1 span{display:inline-block}
+.hero-content::after{content:"৳৫২৫ থেকে শুরু  •  ২৪/৭ সাপোর্ট  •  ফ্রি ইনস্টলেশন";display:inline-block;margin-top:34px;padding:12px 24px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);font-weight:700;font-size:14px}
+html[lang="en"] .hero-content::after{content:"From ৳525  •  24/7 Support  •  Free Installation"}
+.hero .btn-primary,.hero .btn-outline{padding:15px 30px;font-size:15px;border-radius:99px}
+
+/* কুইক সার্ভিস হিরোর ওপর ভাসবে */
+#tools{background:transparent!important;margin-top:-80px;position:relative;z-index:2;padding-top:0}
+#tools>.container{background:#fff;border-radius:30px;padding:36px 28px;box-shadow:0 30px 80px rgba(10,20,60,.16)}
+.tool-card{text-align:center;background:linear-gradient(180deg,#f7f9ff,#fff)}
+.tool-card .icon{background:linear-gradient(135deg,#ede9fe,#cffafe)}
+
+/* শিরোনাম */
+.sec-title h2{font-size:clamp(28px,4vw,42px)}
+.section{padding-top:72px;padding-bottom:72px}
+
+/* প্যাকেজ */
+#packages{background:linear-gradient(180deg,#eef2ff,#f8fafc)}
+.pkg-card{text-align:center;border-radius:26px;padding:0 24px 26px;overflow:hidden;display:flex;flex-direction:column}
+.pkg-name{margin:0 -24px;padding:12px;background:linear-gradient(90deg,#4c1d95,#0369a1);color:#fff;letter-spacing:.05em}
+.pkg-speed{font-size:58px;margin-top:22px;background:linear-gradient(120deg,#6d28d9,#0891b2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pkg-speed small{font-size:18px}
+.pkg-price{font-size:28px}
+.pkg-features{text-align:left;flex:1}
+.pkg-card .btn-outline,.pkg-card .btn-primary{border-radius:99px}
+.pkg-card:hover .btn-outline{background:#4c1d95;border-color:#4c1d95;color:#fff}
+.pkg-card.popular{background:#0b1437;color:#fff;border:2px solid #22d3ee;box-shadow:0 26px 60px rgba(34,211,238,.28)}
+.pkg-card.popular .pkg-speed{background:linear-gradient(120deg,#67e8f9,#c4b5fd);-webkit-background-clip:text;background-clip:text}
+.pkg-card.popular .pkg-features li,.pkg-card.popular small{color:#cbd5f5}
+.pkg-tag{top:52px;z-index:2;background:#facc15;color:#1f2937}
+.pkg-card.popular .pkg-speed{margin-top:36px}
+
+/* অফার, রিভিউ, সংযোগ ফর্ম */
+.offer-card{max-width:760px;border-radius:30px;box-shadow:0 24px 60px rgba(255,152,0,.2)}
+.offer-img{height:240px}
+.testi-card{border-top:5px solid #7c3aed;border-radius:22px}
+#cta .cta{background:radial-gradient(circle at 90% 0,#0891b2,transparent 45%),linear-gradient(135deg,#4c1d95,#0b1437);border-radius:32px;padding:40px 24px}
+.wa-float{width:62px;height:62px}
+
+@media(max-width:720px){
+ .hero{padding:64px 0 110px}
+ .hero-actions{justify-content:center}
+ .hero-content::after{font-size:12px;padding:10px 14px}
+ #tools{margin-top:-60px;padding-left:0;padding-right:0}
+ #tools>.container{margin:0 10px;padding:24px 14px}
+}
+</style>
