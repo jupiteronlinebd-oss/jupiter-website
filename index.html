@@ -1,35 +1,208 @@
-import re,json,sys,shutil
-p=sys.argv[1] if len(sys.argv)>1 else 'index.html'
-shutil.copy(p,p+'.bak')
-s=open(p,encoding='utf-8').read().replace('\r\n','\n')
-def rep(a,b):
-    global s
-    n=s.count(a); print(n,a[:40].replace('\n',' '))
-    s=s.replace(a,b)
-# speed wording matches Terms
-s=re.sub(r'All Time (\d+)Mbps',r'Up to \1 Mbps',s)
-s=re.sub(r'সব সময় ([০-৯]+)Mbps',r'\1 Mbps পর্যন্ত',s)
-# remove negative notes
-for t in [' Online tracking is not available yet.',' অনলাইন ট্র্যাকিং এখনও চালু হয়নি।',' Verified live network status is not available on this website yet.',' এখানে লাইভ নেটওয়ার্ক স্ট্যাটাস এখনও চালু হয়নি।']: rep(t,'')
-# payment steps
-en="You can pay in 2 ways:<br><strong>1. Pay Bill:</strong> bKash/Nagad > Pay Bill > search <strong>'Jupiter Online'</strong>.<br><strong>2. Payment:</strong> bKash/Nagad > Payment > use the number below.<br>In both cases, write your <strong>Client ID</strong> in Reference."
-bn="আপনি ২টি উপায়ে বিল দিতে পারেন:<br><strong>১. Pay Bill:</strong> বিকাশ/নগদ > Pay Bill > <strong>'Jupiter Online'</strong> লিখে সার্চ করুন।<br><strong>২. Payment:</strong> বিকাশ/নগদ > Payment > নিচের নম্বর দিন।<br>দুই ক্ষেত্রেই Reference ঘরে আপনার <strong>Client ID</strong> লিখুন।"
-s,n1=re.subn(r'(<p data-i18n="billStep1Desc">).*?(</p>)',lambda m:m[1]+en+m[2],s,flags=re.S)
-s,n2=re.subn(r'"billStep1Desc":"You can.*?","billNote"',lambda m:'"billStep1Desc":'+json.dumps(en,ensure_ascii=False)+',"billNote"',s)
-s,n3=re.subn(r'"billStep1Desc":"আপনি.*?","billNote"',lambda m:'"billStep1Desc":'+json.dumps(bn,ensure_ascii=False)+',"billNote"',s)
-print(n1,n2,n3)
-rep('<p>01944443841-2</p>','<p><a href="tel:01944443841">01944443841</a> , <a href="tel:01944443842">01944443842</a></p>')
-# brand section removed
-s,n=re.subn(r'<!-- TECHNOLOGY AND NETWORK BRANDS -->.*?</section>\s*','',s,flags=re.S);print('brand',n)
-# support form bugs
-rep(r'(?:\\+?88)?',r'(?:\+?88)?')
-rep(r"join('\\n')",r"join('\n')")
-# router offer is carried into the form
-rep("    window.location.hash = 'cta';","""    if (form && /Router/i.test(pkgName)) {
-        select.value = select.options[1].value;
-        form.elements.namedItem('notes').value = pkgName;
-    }
-    window.location.hash = 'cta';""")
-ld={"@context":"https://schema.org","@type":"LocalBusiness","name":"Jupiter Online Services","url":"https://jupiterbd.net/","telephone":"+8801944443844","email":"support@jupiterbd.net","address":{"@type":"PostalAddress","streetAddress":"Abdul Hakim Road, Mirhajirbag, Jatrabari","addressLocality":"Dhaka","addressCountry":"BD"},"areaServed":["Mirhajirbag","Jatrabari"]}
-rep('</head>','<script type="application/ld+json">'+json.dumps(ld)+'</script>\n</head>')
-open(p,'w',encoding='utf-8').write(s)
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jupiter Online Services | High-Speed Broadband Internet in Dhaka</title>
+  <style>
+    :root{--p:#0088cc;--pd:#006699;--s:#0f172a;--a:#10b981;--bg:#f8fafc;--t:#1e293b;--m:#64748b;--w:#ffffff;--b:#e2e8f0}
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+    html{scroll-behavior:smooth}
+    body{background:var(--bg);color:var(--t);line-height:1.6}
+    header{background:var(--w);box-shadow:0 2px 10px rgba(0,0,0,.06);position:sticky;top:0;z-index:99}
+    .nav{max-width:1150px;margin:auto;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    .logo{font-size:1.3rem;font-weight:800;color:var(--p);text-decoration:none}
+    .logo span{color:var(--s)}
+    .links{display:flex;gap:18px;flex-wrap:wrap}
+    .links a{text-decoration:none;color:var(--t);font-weight:600;font-size:.95rem}
+    .btns{display:flex;gap:8px}
+    .btn{padding:8px 16px;border-radius:6px;font-weight:600;text-decoration:none;font-size:.9rem;display:inline-block;border:none;cursor:pointer}
+    .btn-p{background:var(--p);color:var(--w)}
+    .btn-p:hover{background:var(--pd)}
+    .btn-o{border:2px solid var(--p);color:var(--p);background:transparent}
+    .btn-a{background:var(--a);color:var(--w)}
+    .hero{background:linear-gradient(135deg,#0f172a 0%,#004e75 100%);color:var(--w);padding:65px 20px;text-align:center}
+    .hero h1{font-size:2.2rem;margin:14px 0}
+    .hero p{color:#cbd5e1;max-width:650px;margin:0 auto 25px}
+    .badge{background:rgba(16,185,129,.2);color:#6ee7b7;padding:5px 14px;border-radius:50px;font-size:.85rem;font-weight:600;border:1px solid rgba(16,185,129,.4)}
+    .h-btns{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+    .f-bar{max-width:1100px;margin:-28px auto 30px;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+    .f-card{background:var(--w);padding:18px;border-radius:10px;box-shadow:0 4px 15px rgba(0,0,0,.05);text-align:center;border-bottom:3px solid var(--p)}
+    .f-card h3{color:var(--p);font-size:1.05rem;margin-bottom:5px}
+    .f-card p{font-size:.88rem;color:var(--m)}
+    section{padding:50px 20px;max-width:1150px;margin:auto}
+    .title{text-align:center;margin-bottom:35px}
+    .title h2{font-size:1.85rem;color:var(--s);margin-bottom:8px}
+    .title p{color:var(--m)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+    .card{background:var(--w);border-radius:12px;padding:26px 20px;box-shadow:0 4px 18px rgba(0,0,0,.05);border:1px solid var(--b);text-align:center;position:relative}
+    .card.pop{border:2px solid var(--p)}
+    .tag{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--p);color:var(--w);font-size:.75rem;font-weight:700;padding:3px 12px;border-radius:20px}
+    .speed{font-size:2.2rem;font-weight:800;color:var(--p);margin:8px 0}
+    .price{font-size:1.3rem;font-weight:700;margin:12px 0;padding:8px 0;border-top:1px solid var(--b);border-bottom:1px solid var(--b)}
+    .list{list-style:none;margin-bottom:20px;text-align:left;font-size:.9rem;color:var(--m)}
+    .list li{padding:5px 0;border-bottom:1px dashed #f1f5f9}
+    .list li::before{content:"✓ ";color:var(--a);font-weight:700}
+    footer{background:var(--s);color:#cbd5e1;padding:40px 20px 20px;margin-top:30px}
+    .f-grid{max-width:1150px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:25px;margin-bottom:25px}
+    .f-grid h3{color:var(--w);margin-bottom:10px}
+    .f-grid p,.f-grid a{color:#94a3b8;font-size:.9rem;text-decoration:none;display:block;margin-bottom:6px}
+    .copy{text-align:center;padding-top:18px;border-top:1px solid #1e293b;font-size:.85rem;color:#64748b}
+    @media(max-width:600px){.links{display:none}.hero h1{font-size:1.75rem}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="#" class="logo">JUPITER <span>ONLINE SERVICES</span></a>
+      <nav class="links">
+        <a href="#packages">প্যাকেজসমূহ</a>
+        <a href="#features">সুবিধাসমূহ</a>
+        <a href="#portal">সার্ভার ও পোর্টাল</a>
+        <a href="#contact">যোগাযোগ</a>
+      </nav>
+      <div class="btns">
+        <a href="https://jupiterbd.net" class="btn btn-o">Pay Bill</a>
+        <a href="https://jupiterbd.net" class="btn btn-p">Client Login</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <span class="badge">BTRC অনুমোদিত ব্রডব্যান্ড ইন্টারনেট সার্ভিস প্রোভাইডার</span>
+    <h1>সুপারফাস্ট ফাইবার ইন্টারনেট — আপনার ঘর ও অফিসের জন্য</h1>
+    <p>বাফারলেস 4K স্ট্রিমিং, লো-পিং অনলাইন গেমিং এবং ২৪/৭ ডেডিকেটেড সাপোর্টের সাথে থাকুন সবসময় সংযুক্ত।</p>
+    <div class="h-btns">
+      <a href="#packages" class="btn btn-a">প্যাকেজ দেখুন</a>
+      <a href="tel:01944443844" class="btn btn-p">কল করুন: 01944443844</a>
+    </div>
+  </div>
+
+  <div class="f-bar" id="features">
+    <div class="f-card">
+      <h3>১০০% অপটিক্যাল ফাইবার</h3>
+      <p>নিরবচ্ছিন্ন ও স্ট্যাবল স্পিডের জন্য সম্পূর্ণ FTTH ফাইবার নেটওয়ার্ক।</p>
+    </div>
+    <div class="f-card">
+      <h3>BDIX, GGC ও FNA</h3>
+      <p>ইউটিউব, ফেসবুক ও লোকাল সার্ভারে সর্বোচ্চ ডাউনলোড ও স্ট্রিমিং স্পিড।</p>
+    </div>
+    <div class="f-card">
+      <h3>লো-পিং গেমিং</h3>
+      <p>Valorant, PUBG ও Free Fire-এর জন্য অপ্টিমাইজড সিঙ্গাপুর ও মুম্বাই রাউটিং।</p>
+    </div>
+    <div class="f-card">
+      <h3>অটো বিল পেমেন্ট</h3>
+      <p>বিকাশ ও নগদ অ্যাপের মাধ্যমে ঘরে বসেই মুহূর্তে বিল পরিশোধ ও অটো-অ্যাক্টিভেশন।</p>
+    </div>
+  </div>
+
+  <section id="packages">
+    <div class="title">
+      <h2>আমাদের জনপ্রিয় ইন্টারনেট প্যাকেজসমূহ</h2>
+      <p>আপনার প্রয়োজন অনুযায়ী সেরা প্যাকেজটি বেছে নিন। কোনো হিডেন চার্জ নেই।</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>STARTER HOME</h3>
+        <div class="speed">40 Mbps</div>
+        <div class="price">৳ ৫২৫ / মাস (ভ্যাটসহ)</div>
+        <ul class="list">
+          <li>৪০ এমবিপিএস আনলিমিটেড ইন্টারনেট</li>
+          <li>হাই-স্পিড BDIX, YouTube ও Facebook</li>
+          <li>২৪/৭ ফোন ও অনলাইন সাপোর্ট</li>
+          <li>বিকাশ ও নগদ অটো বিল পেমেন্ট</li>
+        </ul>
+        <a href="tel:01944443844" class="btn btn-o" style="width:100%">সংযোগ নিন</a>
+      </div>
+
+      <div class="card pop">
+        <span class="tag">সবচেয়ে জনপ্রিয়</span>
+        <h3>SMART FAMILY</h3>
+        <div class="speed">60 Mbps</div>
+        <div class="price">৳ ৮০০ / মাস</div>
+        <ul class="list">
+          <li>৬০ এমবিপিএস আনলিমিটেড ফাইবার স্পিড</li>
+          <li>বাফারলেস 4K স্ট্রিমিং ও BDIX</li>
+          <li>অনলাইন গেমিং লো-পিং প্রায়োরিটি</li>
+          <li>২৪/৭ ফাস্ট টেকনিক্যাল সাপোর্ট</li>
+        </ul>
+        <a href="tel:01944443844" class="btn btn-p" style="width:100%">সংযোগ নিন</a>
+      </div>
+
+      <div class="card">
+        <h3>PRO GAMER</h3>
+        <div class="speed">80 Mbps</div>
+        <div class="price">৳ ১,০০০ / মাস</div>
+        <ul class="list">
+          <li>৮০ এমবিপিএস সুপারফাস্ট ইন্টারনেট</li>
+          <li>ডেডিকেটেড গেমিং ও স্ট্রিমিং ব্যান্ডউইথ</li>
+          <li>রিয়েল IP সুবিধা (শর্তসাপেক্ষে)</li>
+          <li>প্রায়োরিটি কাস্টমার কেয়ার</li>
+        </ul>
+        <a href="tel:01944443844" class="btn btn-o" style="width:100%">সংযোগ নিন</a>
+      </div>
+
+      <div class="card">
+        <h3>CORPORATE / HEAVY</h3>
+        <div class="speed">100+ Mbps</div>
+        <div class="price">৳ ১,৫০০ / মাস থেকে</div>
+        <ul class="list">
+          <li>১০০ এমবিপিএস+ ডেডিকেটেড ব্যান্ডউইথ</li>
+          <li>অফিস ও কর্পোরেট সল্যুশন</li>
+          <li>স্ট্যাটিক পাবলিক IP সুবিধা</li>
+          <li>২৪/৭ ডেডিকেটেড ইঞ্জিনিয়ার সাপোর্ট</li>
+        </ul>
+        <a href="tel:01944443844" class="btn btn-o" style="width:100%">যোগাযোগ করুন</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="portal">
+    <div class="title">
+      <h2>গ্রাহক সেবা ও লোকাল সার্ভার</h2>
+      <p>আমাদের গ্রাহকদের জন্য দ্রুত বিল পেমেন্ট ও স্পিডটেস্ট সুবিধা</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>অনলাইন বিল পেমেন্ট</h3>
+        <p style="font-size:.9rem;color:var(--m);margin:10px 0 18px">আইডি বা মোবাইল নম্বর দিয়ে সরাসরি আপনার মাসিক বিল পরিশোধ করুন।</p>
+        <a href="https://jupiterbd.net" class="btn btn-p">বিল পরিশোধ করুন</a>
+      </div>
+      <div class="card">
+        <h3>ক্লায়েন্ট পোর্টাল (ERP)</h3>
+        <p style="font-size:.9rem;color:var(--m);margin:10px 0 18px">আপনার প্যাকেজ, পেমেন্ট হিস্ট্রি ও সাপোর্ট টিকেট ম্যানেজ করুন।</p>
+        <a href="https://jupiterbd.net" class="btn btn-o">লগইন করুন</a>
+      </div>
+      <div class="card">
+        <h3>BDIX স্পিডটেস্ট</h3>
+        <p style="font-size:.9rem;color:var(--m);margin:10px 0 18px">আপনার সংযোগের প্রকৃত স্পিড ও পিং পরীক্ষা করুন।</p>
+        <a href="https://jupiterbd.net" class="btn btn-a">স্পিড টেস্ট করুন</a>
+      </div>
+    </div>
+  </section>
+
+  <footer id="contact">
+    <div class="f-grid">
+      <div>
+        <h3>Jupiter Online Services</h3>
+        <p>যাত্রাবাড়ী ও সূত্রাপুর এলাকার নির্ভরযোগ্য ও BTRC অনুমোদিত ব্রডব্যান্ড ইন্টারনেট সেবাদানকারী প্রতিষ্ঠান।</p>
+      </div>
+      <div>
+        <h3>অফিস ঠিকানা</h3>
+        <p>যাত্রাবাড়ী / সূত্রাপুর, ঢাকা, বাংলাদেশ।</p>
+        <p>সাপোর্ট হটলাইন: <strong>01944443844</strong></p>
+        <p>ওয়েবসাইট: www.jupiterbd.net</p>
+      </div>
+      <div>
+        <h3>গুরুত্বপূর্ণ লিংক</h3>
+        <a href="#packages">ইন্টারনেট প্যাকেজ</a>
+        <a href="https://jupiterbd.net">অনলাইন বিল পেমেন্ট</a>
+        <a href="https://jupiterbd.net">ক্লায়েন্ট পোর্টাল</a>
+        <a href="https://jupiterbd.net">স্পিডটেস্ট সার্ভার</a>
+      </div>
+    </div>
+    <div class="copy">© 2026 Jupiter Online Services (jupiterbd.net). All Rights Reserved.</div>
+  </footer>
+</body>
+</html>
